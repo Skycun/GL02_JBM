@@ -3,6 +3,7 @@ var Command = {
 	check: function(){
     console.log("Command Ready !")
     console.log("Gray level checked !".gray)
+    console.log("Pink level checked".magenta)
 	return true
 	}
 }
