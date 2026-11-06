@@ -5,4 +5,4 @@ var Radio = {
     }
 }
 
-module.exports = Radio 
+module.exports = Radio
