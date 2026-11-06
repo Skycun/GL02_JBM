@@ -2,7 +2,7 @@
 var Command = {
 	check: function () {
 		console.log("Command Ready !")
-		console.log("Pink level checked".pink)
+		console.log("Pink level checked".magenta)
 		return true
 	}
 }
