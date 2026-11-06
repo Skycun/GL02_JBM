@@ -2,6 +2,7 @@
 var Command = {
 	check: function(){
 	console.log("Command Ready !")
+	console.log("Blue level checkedddddd !!!!.".blue)
 	return true
 	}
 }
