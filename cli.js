@@ -1,0 +1,24 @@
+const fs = require('fs');
+const path = require('path');
+require('colors');
+
+const cli = require('@caporal/core').default;
+
+cli
+	.name('adom')
+	.version('0.1.0')
+	.description('Outil en ligne de commande de gestion des plannings ADOM')
+
+	// readme
+	.command('readme', 'Afficher le contenu du fichier README.md')
+	.action(({ logger }) => {
+		const readmePath = path.join(__dirname, 'README.md');
+		fs.readFile(readmePath, 'utf8', function (err, data) {
+			if (err) {
+				return logger.warn(err.message);
+			}
+			logger.info(data);
+		});
+	});
+
+cli.run(process.argv.slice(2));
