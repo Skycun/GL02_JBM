@@ -4,19 +4,31 @@ const {
 	getIntervenant,
 	listerSemaines,
 	listerFichiers,
-	decrireMoment
+	formaterPeriode,
+	formaterPeriodes,
+	formaterPlage
 } = require('./outilsPlanning');
 
-// Crée un conflit ; le message est précédé de la semaine, du jour et de l'horaire
-function creerConflit(type, moment, personnes, plannings, texte) {
+// Nom affiché de chaque type de conflit
+const LIBELLES = {
+	INTERVENANT_DOUBLE: 'Intervenant prévu à deux endroits',
+	CHEVAUCHEMENT_DOMICILE: 'Chevauchement au domicile',
+	INCOHERENCE_CROISEE: 'Incohérence domicile / intervenant'
+};
+
+// Crée un conflit d'une seule demi-heure (le regroupement se fait ensuite)
+// semaine et tranche marquent le début ; semaineFin est incluse, trancheFin est exclue
+function creerConflit(type, moment, personnes, plannings, message) {
 	return {
 		type: type,
 		semaine: moment.semaine,
+		semaineFin: moment.semaine,
 		jour: moment.jour, // 0 = lundi ... 6 = dimanche
 		tranche: moment.tranche,
+		trancheFin: moment.tranche + 1,
 		personnes: personnes,
 		fichiers: listerFichiers(plannings),
-		message: decrireMoment(moment.semaine, moment.jour, moment.tranche) + ' : ' + texte
+		message: message
 	};
 }
 
@@ -45,6 +57,7 @@ function releverCases(plannings, jour, tranche) {
 			const intervenant = getIntervenant(plannings[i], creneau);
 			cases.push({
 				planning: plannings[i],
+				raw: creneau.raw,
 				domicile: domicile,
 				intervenant: intervenant,
 				cleDomicile: normalizeName(domicile),
@@ -89,6 +102,56 @@ function chercherIntervenantsDoubles(cases, moment) {
 				[groupe[0].intervenant].concat(noms),
 				plannings,
 				groupe[0].intervenant + ' est prévu(e) en même temps chez ' + noms.join(' et ')
+			));
+		}
+	});
+	return conflits;
+}
+
+// Nettoie le texte d'une cellule : "Repas(Sodoxa)" et "Repas (Sodoxa)" sont identiques
+function normaliserRaw(raw) {
+	return normalizeName(raw).replace(/\s*\(\s*/g, '(').replace(/\s*\)/g, ')');
+}
+
+// CHEVAUCHEMENT_DOMICILE : des fichiers Dom du même domicile prévoient des prestations différentes
+function chercherChevauchements(cases, moment) {
+	const parDomicile = new Map();
+	for (let i = 0; i < cases.length; i++) {
+		if (cases[i].planning.typeVue === 'Dom') {
+			const cle = normalizeName(cases[i].planning.nom);
+			if (!parDomicile.has(cle)) {
+				parDomicile.set(cle, []);
+			}
+			parDomicile.get(cle).push(cases[i]);
+		}
+	}
+
+	const conflits = [];
+	parDomicile.forEach(function (groupe) {
+		const prestations = new Map(); // texte normalisé -> texte affiché
+		const intervenants = new Map(); // nom normalisé -> nom affiché
+		for (let i = 0; i < groupe.length; i++) {
+			const cle = normaliserRaw(groupe[i].raw);
+			if (!prestations.has(cle)) {
+				prestations.set(cle, groupe[i].raw);
+			}
+			if (groupe[i].cleIntervenant && !intervenants.has(groupe[i].cleIntervenant)) {
+				intervenants.set(groupe[i].cleIntervenant, groupe[i].intervenant);
+			}
+		}
+
+		if (prestations.size > 1) {
+			const nom = groupe[0].planning.nom;
+			const plannings = groupe.map(function (c) {
+				return c.planning;
+			});
+			conflits.push(creerConflit(
+				'CHEVAUCHEMENT_DOMICILE',
+				moment,
+				[nom].concat(Array.from(intervenants.values())),
+				plannings,
+				'prestations différentes en même temps chez ' + nom + ' : ' +
+					Array.from(prestations.values()).join(' et ')
 			));
 		}
 	});
@@ -142,6 +205,67 @@ function chercherIncoherences(cases, index, moment) {
 	return conflits;
 }
 
+// Clé d'un conflit sans son moment : deux conflits de même clé ont la même cause
+function cleConflit(conflit) {
+	return JSON.stringify([
+		conflit.type,
+		conflit.personnes.map(normalizeName),
+		conflit.fichiers,
+		normalizeName(conflit.message)
+	]);
+}
+
+// Fusionne les conflits de même clé qui se suivent dans le temps
+// Les conflits doivent être triés par ordre chronologique
+function fusionner(conflits, creerCle, seSuivent, prolonger) {
+	const resultat = [];
+	const derniers = new Map(); // clé -> dernier conflit gardé
+	for (let i = 0; i < conflits.length; i++) {
+		const cle = creerCle(conflits[i]);
+		const dernier = derniers.get(cle);
+		if (dernier && seSuivent(dernier, conflits[i])) {
+			prolonger(dernier, conflits[i]);
+		} else {
+			derniers.set(cle, conflits[i]);
+			resultat.push(conflits[i]);
+		}
+	}
+	return resultat;
+}
+
+// Regroupe les demi-heures consécutives d'un même conflit, le même jour
+function regrouperTranches(conflits) {
+	return fusionner(conflits, function (c) {
+		return c.semaine + '|' + c.jour + '|' + cleConflit(c);
+	}, function (a, b) {
+		return a.trancheFin === b.tranche;
+	}, function (a, b) {
+		a.trancheFin = b.trancheFin;
+	});
+}
+
+// Regroupe les semaines consécutives d'un même conflit, au même jour et à la même plage
+function regrouperSemaines(conflits) {
+	return fusionner(conflits, function (c) {
+		return c.jour + '|' + c.tranche + '|' + c.trancheFin + '|' + cleConflit(c);
+	}, function (a, b) {
+		return a.semaineFin + 1 === b.semaine;
+	}, function (a, b) {
+		a.semaineFin = b.semaineFin;
+	});
+}
+
+// Note les intervenants cités dans un Dom sans planning Int pour la semaine étudiée
+function noterNonFournis(cases, index, nonFournis) {
+	for (let i = 0; i < cases.length; i++) {
+		const cle = cases[i].cleIntervenant;
+		if (cases[i].planning.typeVue === 'Dom' && cle &&
+			!index.Int.has(cle) && !nonFournis.has(cle)) {
+			nonFournis.set(cle, cases[i].intervenant);
+		}
+	}
+}
+
 // Cherche les conflits entre plannings, sur toutes les semaines couvertes
 // ou seulement sur options.semaine si elle est donnée
 function detecterConflits(plannings, options) {
@@ -155,9 +279,16 @@ function detecterConflits(plannings, options) {
 		semaines = semaines.filter(function (s) {
 			return s === semaineCible;
 		});
+		if (semaines.length === 0) {
+			throw new Error(
+				'La semaine ' + semaineCible + ' n\'est couverte par aucun fichier. ' +
+				'Semaines disponibles : ' + formaterPeriodes(plannings)
+			);
+		}
 	}
 
 	const conflits = [];
+	const nonFournis = new Map(); // nom normalisé -> nom affiché
 	for (let i = 0; i < semaines.length; i++) {
 		const semaine = semaines[i];
 		const actifs = plannings.filter(function (p) {
@@ -174,15 +305,55 @@ function detecterConflits(plannings, options) {
 				const cases = releverCases(actifs, jour, tranche);
 				conflits.push(
 					...chercherIntervenantsDoubles(cases, moment),
+					...chercherChevauchements(cases, moment),
 					...chercherIncoherences(cases, index, moment)
 				);
+				noterNonFournis(cases, index, nonFournis);
 			}
 		}
 	}
 
-	return { conflits: conflits, infos: [], semaines: semaines };
+	const infos = Array.from(nonFournis.values()).map(function (nom) {
+		return nom + ' : planning individuel non fourni (non vérifié)';
+	});
+
+	return {
+		conflits: regrouperSemaines(regrouperTranches(conflits)),
+		infos: infos,
+		semaines: semaines
+	};
+}
+
+// Met en forme le résultat de detecterConflits pour l'affichage dans le terminal
+function formaterConflits(resultat) {
+	const lignes = [];
+
+	for (let i = 0; i < resultat.conflits.length; i++) {
+		const c = resultat.conflits[i];
+		lignes.push(
+			LIBELLES[c.type] + ' - S' + formaterPeriode(c.semaine, c.semaineFin) + ' - ' +
+			JOURS[c.jour] + ' - ' + formaterPlage(c.tranche, c.trancheFin) + ' - ' + c.message
+		);
+		lignes.push('\tfichiers : ' + (c.fichiers.join(', ') || 'non renseignés'));
+	}
+
+	if (resultat.conflits.length === 0) {
+		lignes.push('Aucun conflit détecté.');
+	} else {
+		lignes.push('Total : ' + resultat.conflits.length + ' conflit(s)');
+	}
+
+	if (resultat.infos.length > 0) {
+		lignes.push('', 'Informations :');
+		for (let i = 0; i < resultat.infos.length; i++) {
+			lignes.push('\t' + resultat.infos[i]);
+		}
+	}
+
+	return lignes.join('\n');
 }
 
 module.exports = {
-	detecterConflits: detecterConflits
+	detecterConflits: detecterConflits,
+	formaterConflits: formaterConflits
 };

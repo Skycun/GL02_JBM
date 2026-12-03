@@ -1,4 +1,4 @@
-const { JOURS, trancheToHoraire } = require('../model/Planning');
+const { trancheToHoraire } = require('../model/Planning');
 
 // Domicile concerné par une case : celui du créneau, sinon le nom du planning si c'est un Dom
 function getDomicile(planning, creneau) {
@@ -42,10 +42,29 @@ function listerFichiers(plannings) {
 	return Array.from(fichiers);
 }
 
-// Décrit un créneau (ex: "Semaine 20, lundi 06h30-07h00")
-function decrireMoment(semaine, jour, tranche) {
-	return 'Semaine ' + semaine + ', ' + JOURS[jour] + ' ' +
-		trancheToHoraire(tranche) + '-' + trancheToHoraire(tranche + 1);
+// Décrit une période de semaines (ex: "20" ou "21-52")
+function formaterPeriode(semaineDebut, semaineFin) {
+	if (semaineDebut === semaineFin) {
+		return String(semaineDebut);
+	}
+	return semaineDebut + '-' + semaineFin;
+}
+
+// Liste les périodes des plannings, triées et sans doublon (ex: "1-19, 20, 21-52")
+function formaterPeriodes(plannings) {
+	const tries = plannings.slice().sort(function (a, b) {
+		return a.semaineDebut - b.semaineDebut || a.semaineFin - b.semaineFin;
+	});
+	const periodes = new Set();
+	for (let i = 0; i < tries.length; i++) {
+		periodes.add(formaterPeriode(tries[i].semaineDebut, tries[i].semaineFin));
+	}
+	return Array.from(periodes).join(', ');
+}
+
+// Décrit une plage horaire, trancheFin étant exclue (ex: 15 et 18 -> "07h30-09h00")
+function formaterPlage(trancheDebut, trancheFin) {
+	return trancheToHoraire(trancheDebut) + '-' + trancheToHoraire(trancheFin);
 }
 
 module.exports = {
@@ -53,5 +72,7 @@ module.exports = {
 	getIntervenant: getIntervenant,
 	listerSemaines: listerSemaines,
 	listerFichiers: listerFichiers,
-	decrireMoment: decrireMoment
+	formaterPeriode: formaterPeriode,
+	formaterPeriodes: formaterPeriodes,
+	formaterPlage: formaterPlage
 };
