@@ -21,4 +21,7 @@ cli
 		});
 	});
 
+// Graphiques SPEC7 et SPEC8 (Marwa)
+require('./src/graphiques/commandes').enregistrerCommandesGraphiques(cli);
+
 cli.run(process.argv.slice(2));
