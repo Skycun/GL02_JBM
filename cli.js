@@ -23,4 +23,6 @@ cli
 	
 // Chargement / vérification .pla SPEC1 (Jules)
 require('./src/pla/commandes').enregistrerCommandesPla(cli);
+// Consultation et conflits SPEC2 et SPEC3 (Mohamed)
+require('./src/services/commandes').enregistrerCommandesConsultation(cli);
 cli.run(process.argv.slice(2));
