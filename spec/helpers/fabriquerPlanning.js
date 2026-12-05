@@ -18,8 +18,12 @@ function fabriquerPlanning(typeVue, nom, semaine, cases) {
 
 	for (let i = 0; i < cases.length; i++) {
 		const [jour, tranche, domicile, intervenant, prestation] = cases[i];
-		// Ni texte brut ni adresse : les tests n'en ont pas besoin
-		const creneau = createCreneau('', domicile, null, intervenant, prestation);
+		// Texte brut proche de celui d'un vrai fichier (pas d'adresse, les tests n'en ont pas besoin)
+		let raw = domicile;
+		if (typeVue === 'Dom') {
+			raw = intervenant ? prestation + ' (' + intervenant + ')' : prestation;
+		}
+		const creneau = createCreneau(raw, domicile, null, intervenant, prestation);
 		planning.setSlot(jour, tranche, creneau);
 	}
 
