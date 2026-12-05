@@ -20,5 +20,7 @@ cli
 			logger.info(data);
 		});
 	});
-
+	
+// Chargement / vérification .pla SPEC1 (Jules)
+require('./src/pla/commandes').enregistrerCommandesPla(cli);
 cli.run(process.argv.slice(2));
