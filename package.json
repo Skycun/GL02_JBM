@@ -21,6 +21,7 @@
     "@caporal/core": "^3.0.2",
     "@resvg/resvg-js": "^2.6.2",
     "colors": "^1.4.0",
+    "ical.js": "^2.2.1",
     "vega": "^5.17.0",
     "vega-lite": "^4.17.0"
   },
