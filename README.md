@@ -35,6 +35,8 @@ Un code de retour 0 indique un succès. Un code différent de 0 indique une erre
 
 ## Commandes
 
+Le jeu de données fourni contient une ligne mal formée (`;8h` en ligne 18 de `data/planningInterv/S20_Int_Gross.pla`). Les commandes qui lisent tout le dossier `data/` ont donc besoin de l'option `--tolerant`, sinon elles s'arrêtent sur cette erreur.
+
 ### `verifier` : charger et vérifier des fichiers .pla (SPEC1)
 
 ```bash
@@ -53,9 +55,9 @@ En mode normal, un fichier mal formé est refusé avec son nom et le numéro exa
 ### `consulter` : planning d'un domicile et contraintes des intervenants (SPEC2)
 
 ```bash
-node cli.js consulter data/ --domicile Alberti --semaine 20
-node cli.js consulter data/ --domicile Alberti --semaine 20 --jour lundi
-node cli.js consulter data/ --domicile Alberti --semaine 20 --intervenant "C. Gross"
+node cli.js consulter data/ --domicile Alberti --semaine 20 --tolerant
+node cli.js consulter data/ --domicile Alberti --semaine 20 --jour lundi --tolerant
+node cli.js consulter data/ --domicile Alberti --semaine 20 --intervenant "C. Gross" --tolerant
 ```
 
 | Paramètre | Rôle |
@@ -65,11 +67,12 @@ node cli.js consulter data/ --domicile Alberti --semaine 20 --intervenant "C. Gr
 | `--semaine <n>` | semaine (obligatoire si les fichiers couvrent plusieurs semaines) |
 | `--jour <jour>` | n'affiche qu'un jour (facultatif) |
 | `--intervenant <nom>` | n'affiche qu'un intervenant (facultatif) |
+| `--tolerant` | ignore un texte en trop après le 7e `;` d'une ligne, avec un avertissement (facultatif) |
 
 ### `conflits` : détection des conflits entre plannings (SPEC3)
 
 ```bash
-node cli.js conflits data/
+node cli.js conflits data/ --tolerant
 node cli.js conflits data/ --semaine 20 --tolerant
 ```
 
