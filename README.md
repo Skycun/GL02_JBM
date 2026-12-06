@@ -118,9 +118,9 @@ L'enregistrement `.pla` (SPEC6) produit un fichier de 50 lignes, avec un nom de 
 ### `graphe-semaines` : nombre d'interventions par semaine (SPEC7)
 
 ```bash
-node cli.js graphe-semaines data/ --out interventions.svg
-node cli.js graphe-semaines data/ --debut 17 --fin 24 --domicile Alberti --out alberti_S17-S24.svg
-node cli.js graphe-semaines data/ --intervenant "C. Gross" --out gross.svg --force
+node cli.js graphe-semaines data/ --tolerant --out interventions.svg
+node cli.js graphe-semaines data/ --debut 17 --fin 24 --domicile Alberti --tolerant --out alberti_S17-S24.svg
+node cli.js graphe-semaines data/ --intervenant "C. Gross" --tolerant --out gross.svg --force
 ```
 
 | Paramètre | Rôle |
@@ -142,7 +142,7 @@ Le terminal affiche aussi le nombre d'interventions de chaque semaine et le tota
 
 ```bash
 node cli.js graphe-domicile data/planningDom/S20_Dom_Alberti.pla --semaine 20 --out alberti_s20.svg
-node cli.js graphe-domicile data/ --semaine 20 --domicile Alberti --out alberti_s20.svg --force
+node cli.js graphe-domicile data/ --semaine 20 --domicile Alberti --tolerant --out alberti_s20.svg --force
 ```
 
 | Paramètre | Rôle |

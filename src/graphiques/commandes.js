@@ -1,5 +1,5 @@
 const path = require('path');
-const { chargerPlannings } = require('./lecturePla');
+const { chargerPlannings } = require('../pla/plaParser');
 const spec7 = require('./spec7');
 const spec8 = require('./spec8');
 const { renderVegaLiteToFile } = require('../utils/chartExport');
@@ -9,7 +9,7 @@ const { renderVegaLiteToFile } = require('../utils/chartExport');
 
 // SPEC8, utilisable aussi sans la CLI (SPEC_NF1)
 function grapheDomicile(params) {
-	const plannings = chargerPlannings(params.chemin);
+	const plannings = chargerPlannings(params.chemin, { tolerant: params.tolerant });
 	const planning = spec8.trouverPlanningDomicile(plannings, params.semaine, params.domicile);
 	const valeurs = spec8.intervenantsParJour(planning);
 	const vlSpec = spec8.specVegaLiteSpec8(planning, params.semaine, valeurs);
@@ -20,7 +20,7 @@ function grapheDomicile(params) {
 
 // SPEC7, utilisable aussi sans la CLI (SPEC_NF1)
 function grapheSemaines(params) {
-	const plannings = chargerPlannings(params.chemin);
+	const plannings = chargerPlannings(params.chemin, { tolerant: params.tolerant });
 	const options = {
 		debut: params.debut,
 		fin: params.fin,
@@ -54,14 +54,16 @@ function enregistrerCommandesGraphiques(cli) {
 		.option('--semaine <numero>', 'Numéro de semaine (1 à 53)', { validator: cli.NUMBER, required: true })
 		.option('--domicile <nom>', 'Nom du domicile (obligatoire si plusieurs domiciles couvrent la semaine)')
 		.option('--out <fichier>', 'Image à produire (.svg ou .png)', { required: true })
+		.option('--tolerant', 'Accepte un texte en trop après le 7e ";" d\'une ligne (ex : ";8h")', { validator: cli.BOOLEAN, default: false })
 		.option('--force', 'Remplacer le fichier de sortie s\'il existe déjà', { validator: cli.BOOLEAN, default: false })
-		.help('Exemple : node cli.js graphe-domicile data/ --semaine 20 --domicile Alberti --out alberti_s20.svg')
+		.help('Exemple : node cli.js graphe-domicile data/ --semaine 20 --domicile Alberti --tolerant --out alberti_s20.svg')
 		.action(function (ctx) {
 			return executer(function () {
 				return grapheDomicile({
 					chemin: ctx.args.chemin,
 					semaine: ctx.options.semaine,
 					domicile: ctx.options.domicile,
+					tolerant: ctx.options.tolerant,
 					out: ctx.options.out,
 					force: ctx.options.force
 				});
@@ -76,8 +78,9 @@ function enregistrerCommandesGraphiques(cli) {
 		.option('--fin <semaine>', 'Dernière semaine affichée', { validator: cli.NUMBER })
 		.option('--domicile <nom>', 'Ne compter que les interventions de ce domicile')
 		.option('--intervenant <nom>', 'Ne compter que les interventions de cet intervenant')
+		.option('--tolerant', 'Accepte un texte en trop après le 7e ";" d\'une ligne (ex : ";8h")', { validator: cli.BOOLEAN, default: false })
 		.option('--force', 'Remplacer le fichier de sortie s\'il existe déjà', { validator: cli.BOOLEAN, default: false })
-		.help('Exemple : node cli.js graphe-semaines data/ --debut 17 --fin 24 --domicile Alberti --out semaines.svg')
+		.help('Exemple : node cli.js graphe-semaines data/ --debut 17 --fin 24 --domicile Alberti --tolerant --out semaines.svg')
 		.action(function (ctx) {
 			return executer(function () {
 				return grapheSemaines({
@@ -86,6 +89,7 @@ function enregistrerCommandesGraphiques(cli) {
 					fin: ctx.options.fin,
 					domicile: ctx.options.domicile,
 					intervenant: ctx.options.intervenant,
+					tolerant: ctx.options.tolerant,
 					out: ctx.options.out,
 					force: ctx.options.force
 				});
