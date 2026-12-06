@@ -21,6 +21,9 @@ cli
 		});
 	});
 
+// Chargement / vérification .pla SPEC1 (Jules)
+require('./src/pla/commandes').enregistrerCommandesPla(cli);
+
 // Graphiques SPEC7 et SPEC8 (Marwa)
 require('./src/graphiques/commandes').enregistrerCommandesGraphiques(cli);
 
