@@ -1,43 +1,47 @@
-# Outil de plannings Adom (GL02 A26, sujet A, phase 2)
+# Outil de gestion des plannings ADOM
 
-Outil en ligne de commande, écrit en JavaScript (Node.js), qui complète le logiciel PlanInfo de l'association Adom. Il lit les plannings `.pla`, détecte les conflits, exporte et importe des agendas iCalendar (`.ics`) et produit les deux graphiques du rapport d'activité.
+Petit outil en ligne de commande (Node.js) conçu pour compléter PlanInfo chez **Adom**.
+Il fonctionne 100 % en local (aucun envoi sur Internet) et permet aux chefs de secteur de :
 
-Cahier des charges de référence : `docs/livrable.pdf` (Groupe CIA, version 1.0 du 02/11/2026).
+- vérifier que des fichiers `.pla` sont bien formés ;
+- consulter le planning d'un domicile avec les disponibilités de ses intervenants ;
+- repérer automatiquement les conflits entre plannings ;
+- exporter et importer des agendas au format iCalendar (`.ics`) ;
+- générer les graphiques du rapport d'activité en `.svg` ou `.png`.
+
+---
 
 ## Installation
 
-Prérequis : Node.js 18 ou plus récent (version LTS conseillée).
+Prérequis : **Node.js 18+** (version LTS recommandée).
 
 ```bash
 git clone <url-du-depot>
-cd <dossier-du-depot>
+cd GL02_JBM
 npm install
 ```
 
-Le logiciel fonctionne entièrement hors ligne (SPEC_NF4). Les graphiques sont produits en `.svg` ou en `.png`.
-
-Lancer les tests :
+Pour vérifier que tout tourne bien :
 
 ```bash
 npm test
+node cli.js --help
 ```
 
-## Aide
+Pour voir toutes les options d'une commande précise : `node cli.js <commande> --help`.
 
-```bash
-node cli.js --help                  # liste des commandes
-node cli.js help <commande>         # aide détaillée d'une commande
-node cli.js <commande> --help
-node cli.js readme                  # affiche ce fichier
-```
+---
 
-Un code de retour 0 indique un succès. Un code différent de 0 indique une erreur, expliquée en français sur la sortie d'erreur.
+## Deux options utiles à connaître
 
-## Commandes
+- **`--tolerant`** : dans le dossier `data/` fourni, `S20_Int_Gross.pla` contient un résidu `;8h` à la fin de la ligne 18. Par défaut, l'outil bloque et indique la ligne exacte. Ajoute `--tolerant` pour ignorer ce type de résidu (avec un avertissement) et continuer.
+- **`--force`** : par sécurité, aucune commande n'écrase un fichier existant (`.ics`, `.pla`, `.svg`, `.png`). Ajoute `--force` si tu veux remplacer un fichier déjà présent.
 
-Le jeu de données fourni contient une ligne mal formée (`;8h` en ligne 18 de `data/planningInterv/S20_Int_Gross.pla`). Les commandes qui lisent tout le dossier `data/` ont donc besoin de l'option `--tolerant`, sinon elles s'arrêtent sur cette erreur.
+---
 
-### `verifier` : charger et vérifier des fichiers .pla (SPEC1)
+## Commandes principales
+
+### Vérifier des fichiers `.pla`
 
 ```bash
 node cli.js verifier data/planningDom/S20_Dom_Alberti.pla
@@ -45,14 +49,9 @@ node cli.js verifier data/
 node cli.js verifier data/ --tolerant
 ```
 
-| Paramètre | Rôle |
-|---|---|
-| `<chemin>` | fichier `.pla` ou dossier (obligatoire) |
-| `--tolerant` | ignore un texte en trop après le 7e `;` d'une ligne, avec un avertissement |
+### Consulter le planning d'un domicile
 
-En mode normal, un fichier mal formé est refusé avec son nom et le numéro exact de la ligne fautive (exemple réel : `;8h` en ligne 18 de `S20_Int_Gross.pla`).
-
-### `consulter` : planning d'un domicile et contraintes des intervenants (SPEC2)
+Affiche les prestations prévues chez un bénéficiaire, ainsi que les plages où ses intervenants sont déjà occupés ailleurs ou disponibles.
 
 ```bash
 node cli.js consulter data/ --domicile Alberti --semaine 20 --tolerant
@@ -60,145 +59,72 @@ node cli.js consulter data/ --domicile Alberti --semaine 20 --jour lundi --toler
 node cli.js consulter data/ --domicile Alberti --semaine 20 --intervenant "C. Gross" --tolerant
 ```
 
-| Paramètre | Rôle |
-|---|---|
-| `<chemin>` | fichier ou dossier de plannings (obligatoire) |
-| `--domicile <nom>` | domicile à afficher (obligatoire si on passe un dossier) |
-| `--semaine <n>` | semaine (obligatoire si les fichiers couvrent plusieurs semaines) |
-| `--jour <jour>` | n'affiche qu'un jour (facultatif) |
-| `--intervenant <nom>` | n'affiche qu'un intervenant (facultatif) |
-| `--tolerant` | ignore un texte en trop après le 7e `;` d'une ligne, avec un avertissement (facultatif) |
+### Détecter les conflits
 
-### `conflits` : détection des conflits entre plannings (SPEC3)
+Cherche les doubles affectations d'un intervenant, les chevauchements au domicile et les incohérences entre un fichier domicile et un fichier intervenant.
 
 ```bash
 node cli.js conflits data/ --tolerant
 node cli.js conflits data/ --semaine 20 --tolerant
+node cli.js conflits spec/fixtures/recette
 ```
 
-| Paramètre | Rôle |
-|---|---|
-| `<chemin>` | dossier(s) ou fichiers `.pla` à contrôler (obligatoire) |
-| `--semaine <n>` | limite l'analyse à une semaine (facultatif) |
-| `--tolerant` | analyse même si un fichier contient un résidu de fin de ligne (facultatif) |
-
-Trois types de conflits sont recherchés : intervenant prévu à deux endroits au même créneau, deux interventions simultanées au même domicile, incohérence entre le fichier d'un domicile et celui d'un intervenant.
-
-### `exporter-ics` : export d'un planning .pla vers iCalendar (SPEC4)
+### Exporter / importer au format iCalendar (`.ics`)
 
 ```bash
-node cli.js exporter-ics data/planningInterv/S20_Int_Gross.pla --out gross_s20.ics --annee 2026
-node cli.js exporter-ics data/planningDom/S21_52_Dom_Alberti.pla --out alberti_s30.ics --semaine 30 --force
+# Export d'un planning .pla vers .ics
+node cli.js exporter-ics data/planningDom/S20_Dom_Alberti.pla --out alberti_s20.ics --annee 2026
+node cli.js exporter-ics data/planningInterv/S20_Int_Gross.pla --out gross_s20.ics --annee 2026 --tolerant
+
+# Import d'un .ics (avec détection de conflits et/ou sauvegarde en .pla)
+node cli.js importer-ics agenda.ics --annee 2026 --semaine 20 --intervenant "P. Dupont" --profession Infirmier
+node cli.js importer-ics gross_s20.ics --annee 2026 --semaine 20 --conflits data/ --tolerant --out S20_Int_Gross.pla
 ```
 
-| Paramètre | Rôle |
-|---|---|
-| `<chemin>` | fichier `.pla` source (obligatoire) |
-| `--out <fichier.ics>` | fichier produit (obligatoire) |
-| `--annee <aaaa>` | année de référence (par défaut l'année en cours) |
-| `--semaine <n>` | semaine à exporter (facultatif) |
-| `--force` | autorise le remplacement d'un fichier existant |
-
-### `importer-ics` : import d'un agenda iCalendar (SPEC5)
+### Générer les graphiques (`.svg` ou `.png`)
 
 ```bash
-node cli.js importer-ics agenda_libéral.ics --annee 2026 --semaine 20 --intervenant "P. Durand" --profession Kinésithérapeute
-node cli.js importer-ics agenda_libéral.ics --annee 2026 --semaine 20 --conflits data/
-node cli.js importer-ics agenda_libéral.ics --annee 2026 --semaine 20 --out S20_Int_Durand.pla
+# Nombre d'intervenants distincts par jour pour un domicile sur une semaine
+node cli.js graphe-domicile data/ --semaine 20 --domicile Alberti --tolerant --out alberti_s20.svg
+
+# Évolution du nombre d'interventions par semaine
+node cli.js graphe-semaines data/ --debut 17 --fin 24 --domicile Alberti --tolerant --out alberti_s17_24.png
 ```
 
-| Paramètre | Rôle |
-|---|---|
-| `<chemin>` | fichier `.ics` (obligatoire) |
-| `--annee <aaaa>`, `--semaine <n>` | semaine à extraire (obligatoires) |
-| `--intervenant <nom>`, `--profession <métier>` | si absents du fichier `.ics` |
-| `--conflits <dossier>` | lance la détection de conflits avec les plannings Adom (SPEC3) |
-| `--out <fichier.pla>` | enregistre le résultat au format PlanInfo (SPEC6) |
-| `--force` | autorise le remplacement d'un fichier existant |
+---
 
-L'enregistrement `.pla` (SPEC6) produit un fichier de 50 lignes, avec un nom de la forme `S<semaine>_Dom_<nom>.pla` ou `S<semaine>_Int_<nom>.pla`.
+## Côté développeurs (projet GL02)
 
-### `graphe-semaines` : nombre d'interventions par semaine (SPEC7)
+Projet réalisé dans le cadre de l'UE **GL02 (UTT)** à partir du cahier des charges [docs/livrable.pdf](docs/livrable.pdf).
 
-```bash
-node cli.js graphe-semaines data/ --tolerant --out interventions.svg
-node cli.js graphe-semaines data/ --debut 17 --fin 24 --domicile Alberti --tolerant --out alberti_S17-S24.svg
-node cli.js graphe-semaines data/ --intervenant "C. Gross" --tolerant --out gross.svg --force
+### Organisation du repo
+
+```text
+cli.js               Point d'entrée CLI (Caporal)
+src/
+  model/             Modèle commun Planning (grille 7 jours x 48 créneaux)
+  utils/             Parcours des fichiers, protection --force, export Vega-Lite
+  pla/               Lecture, validation et écriture des fichiers .pla
+  services/          Consultation d'un domicile et détection de conflits
+  ical/              Export et import iCalendar (.ics) avec ical.js
+  graphiques/        Calculs et specs Vega-Lite pour les deux graphiques
+spec/                Tests unitaires Jasmine + jeux de recette dans spec/fixtures/
+data/                Jeu de données fourni (data_SujetA)
+docs/                Cahier des charges de référence (livrable.pdf)
 ```
 
-| Paramètre | Rôle |
+### Correspondance avec les spécifications du cahier des charges
+
+| Exigence | Module / commande |
 |---|---|
-| `<chemin>` | fichier `.pla` ou dossier (obligatoire) |
-| `--out <fichier>` | image `.svg` ou `.png` (obligatoire) |
-| `--debut <n>`, `--fin <n>` | bornes de semaines (facultatif) |
-| `--domicile <nom>`, `--intervenant <nom>` | filtres (facultatif) |
-| `--force` | autorise le remplacement d'un fichier existant |
+| SPEC1 | `src/pla/plaParser.js` — commande `verifier` |
+| SPEC2 | `src/services/consultation.js` — commande `consulter` |
+| SPEC3 | `src/services/conflits.js` — commande `conflits` |
+| SPEC4 | `src/ical/icalExport.js` — commande `exporter-ics` |
+| SPEC5 | `src/ical/icalImport.js` — commande `importer-ics` |
+| SPEC6 | `src/pla/plaWriter.js` — option `--out` de `importer-ics` |
+| SPEC7 | `src/graphiques/spec7.js` — commande `graphe-semaines` |
+| SPEC8 | `src/graphiques/spec8.js` — commande `graphe-domicile` |
+| SPEC9 | `cli.js` et fichiers `commandes.js` / `icalCommands.js` |
 
-Règles de calcul :
-- des créneaux consécutifs identiques le même jour forment 1 intervention (1h30 de ménage = 1 intervention) ;
-- une intervention présente à la fois dans le fichier du domicile et dans celui de l'intervenant n'est comptée qu'une fois. Quand le planning d'un domicile est chargé, il fait foi pour ce domicile. Les créneaux des fichiers intervenant ne sont comptés que pour les domiciles sans planning chargé ;
-- avec `--intervenant`, les cellules de domicile sans nom d'intervenant (ex. `Aide ménagère`) ne sont pas comptées.
-
-Le terminal affiche aussi le nombre d'interventions de chaque semaine et le total.
-
-### `graphe-domicile` : intervenants distincts par jour pour un domicile (SPEC8)
-
-```bash
-node cli.js graphe-domicile data/planningDom/S20_Dom_Alberti.pla --semaine 20 --out alberti_s20.svg
-node cli.js graphe-domicile data/ --semaine 20 --domicile Alberti --tolerant --out alberti_s20.svg --force
-```
-
-| Paramètre | Rôle |
-|---|---|
-| `<chemin>` | fichier `.pla` du domicile ou dossier (obligatoire) |
-| `--semaine <n>` | semaine (obligatoire) |
-| `--domicile <nom>` | domicile (obligatoire si plusieurs domiciles couvrent la semaine) |
-| `--out <fichier>` | image `.svg` ou `.png` (obligatoire) |
-| `--force` | autorise le remplacement d'un fichier existant |
-
-Règles de calcul :
-- une même personne venue matin et soir compte pour 1 intervenant ce jour-là ;
-- un jour sans visite vaut 0 ;
-- `Repas(Sodoxa)` et `Repas (Sodoxa)` désignent le même intervenant (Sodoxa) ;
-- une cellule sans parenthèses (ex. `Aide ménagère`) compte pour 1 intervenant, identifié par la prestation.
-
-Le terminal rappelle la valeur des 7 jours et le nom des intervenants.
-
-## Protection des fichiers (SPEC_NF4)
-
-Aucune commande n'écrase un fichier existant sans l'option `--force`. Aucune donnée n'est envoyée sur Internet.
-
-## Fichiers de test (recette)
-
-Les fichiers de recette sont rangés dans `spec/fixtures/` pour ne pas se mélanger au jeu de données fourni dans `data/`.
-
-Sur le jeu de données fourni, les graphiques retrouvent les valeurs des maquettes du CdC : SPEC8 pour M. Alberti en semaine 20 donne 4, 1, 1, 1, 3, 1, 2 (figure 2) et SPEC7 pour M. Alberti de S17 à S24 donne 17, 17, 17, 19, 22, 22, 22, 22 (figure 1).
-
-
-| Fichier | Contenu |
-|---|---|
-| `spec/fixtures/recette/planningDom/S20_Dom_Martin.pla` | domicile Mme Martin, semaine 20. Cas `Repas(Sodoxa)` sans espace, cellules `Aide ménagère` sans parenthèses, Sodoxa présent midi et soir. Valeurs SPEC8 attendues : 2, 1, 0, 2, 3, 1, 0 |
-| `spec/fixtures/recette/planningDom/S21_23_Dom_Martin.pla` | même domicile, semaines 21 à 23 (période sur plusieurs semaines), un repas en plus le dimanche |
-| `spec/fixtures/recette/planningDom/S20_Dom_Durand.pla` | domicile M. Durand, semaine 20 |
-| `spec/fixtures/recette/planningInterv/S20_Int_Petit.pla` | intervenante C. Petit, semaine 20 |
-| `spec/fixtures/recette-erreurs/S20_Int_Roux.pla` | fichier volontairement faux : `8h` après le 7e `;` en ligne 18 (SPEC1) |
-
-Conflits prévus dans `spec/fixtures/recette` (SPEC3) :
-- C. Petit est le lundi à 08h00 chez Mme Martin (07h30 à 09h00) et chez M. Durand (08h00 à 08h30) : intervenant à deux endroits ;
-- incohérences croisées entre les fichiers domicile et `S20_Int_Petit.pla` : lundi chez M. Durand (08h00 côté domicile, 10h00 côté intervenant) et jeudi 07h30 chez Mme Martin (absent du fichier intervenant).
-
-Valeurs SPEC7 attendues sur `spec/fixtures/recette` : S20 = 12, S21 = 11, S22 = 11, S23 = 11.
-
-## Organisation du code
-
-Le cœur métier est séparé de l'interface en ligne de commande (SPEC_NF1) :
-
-| Dossier | Contenu |
-|---|---|
-| `src/model/Planning.js` | modèle commun d'un planning (grille 7 jours x 48 créneaux, regroupement en interventions) |
-| `src/utils/` | utilitaires communs (liste des .pla, protection `--force`, export Vega-Lite en .svg/.png) |
-| `src/graphiques/` | calculs et graphiques SPEC7 et SPEC8 |
-| `spec/` | tests Jasmine, et `spec/fixtures/` pour les fichiers de recette |
-| `data/` | jeu de données fourni (data_SujetA) |
-| `docs/` | cahier des charges du Groupe CIA |
-| `cli.js` | déclaration des commandes (Caporal) |
+Des fichiers `.pla` supplémentaires pour la recette (cas avec conflits et cas d'erreur ligne 18) sont disponibles dans `spec/fixtures/recette/` et `spec/fixtures/recette-erreurs/`.

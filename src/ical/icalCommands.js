@@ -54,7 +54,7 @@ function formatImportSummary(result) {
 
 function registerIcalCommands(cli) {
 	cli
-		.command('exporter-ics', 'SPEC4 : exporter un planning .pla vers le format iCalendar (.ics)')
+		.command('exporter-ics', 'Exporter un planning .pla vers le format iCalendar (.ics)')
 		.argument('<chemin>', 'Chemin du fichier .pla source')
 		.option('--out <fichier>', 'Chemin du fichier .ics de sortie', { required: true })
 		.option('--annee <annee>', 'Année de référence (par défaut l\'année en cours)', { validator: cli.NUMBER })
@@ -94,14 +94,14 @@ function registerIcalCommands(cli) {
 		});
 
 	cli
-		.command('importer-ics', 'SPEC5 : importer un agenda iCalendar (.ics), vérifier les conflits ou enregistrer en .pla')
+		.command('importer-ics', 'Importer un agenda iCalendar (.ics), vérifier les conflits ou enregistrer en .pla')
 		.argument('<chemin>', 'Chemin du fichier .ics à importer')
 		.option('--annee <annee>', 'Année à extraire', { validator: cli.NUMBER, required: true })
 		.option('--semaine <numero>', 'Numéro de semaine à extraire (1 à 53)', { validator: cli.NUMBER, required: true })
 		.option('--intervenant <nom>', 'Nom de l\'intervenant (si absent du fichier .ics)')
 		.option('--profession <metier>', 'Profession de l\'intervenant (si absente du fichier .ics)')
-		.option('--conflits <dossier>', 'Dossier ou fichier de plannings Adom pour détecter les conflits (SPEC3)')
-		.option('--out <fichier>', 'Chemin de sauvegarde au format .pla (SPEC6)')
+		.option('--conflits <dossier>', 'Comparer avec un dossier de plannings Adom pour détecter les conflits')
+		.option('--out <fichier>', 'Enregistrer le planning importé au format .pla')
 		.option('--tolerant', 'Accepter un résidu de fin de ligne dans le dossier --conflits', {
 			validator: cli.BOOLEAN,
 			default: false

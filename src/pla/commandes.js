@@ -34,7 +34,7 @@ function resumeVerification(bilan) {
 
 function enregistrerCommandesPla(cli) {
 	cli
-		.command('verifier', 'SPEC1 : charger et vérifier un fichier .pla ou un dossier de plannings')
+		.command('verifier', 'Vérifier la conformité d\'un fichier .pla ou d\'un dossier de plannings')
 		.argument('<chemin>', 'Fichier .pla ou dossier de plannings')
 		.option('--tolerant', 'Ignorer le texte en trop après le 7e ";" d\'une ligne (avec un avertissement)', { validator: cli.BOOLEAN, default: false })
 		.help('Exemples :\n  node cli.js verifier data/\n  node cli.js verifier data/planningInterv/S20_Int_Gross.pla --tolerant')

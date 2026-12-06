@@ -49,7 +49,7 @@ function executer(action, logger) {
 
 function enregistrerCommandesGraphiques(cli) {
 	cli
-		.command('graphe-domicile', 'SPEC8 : graphique du nombre d\'intervenants distincts par jour pour un domicile et une semaine')
+		.command('graphe-domicile', 'Générer le graphique du nombre d\'intervenants distincts par jour pour un domicile')
 		.argument('<chemin>', 'Fichier .pla du domicile ou dossier de plannings')
 		.option('--semaine <numero>', 'Numéro de semaine (1 à 53)', { validator: cli.NUMBER, required: true })
 		.option('--domicile <nom>', 'Nom du domicile (obligatoire si plusieurs domiciles couvrent la semaine)')
@@ -71,7 +71,7 @@ function enregistrerCommandesGraphiques(cli) {
 		});
 
 	cli
-		.command('graphe-semaines', 'SPEC7 : graphique du nombre d\'interventions par semaine')
+		.command('graphe-semaines', 'Générer le graphique du nombre d\'interventions par semaine')
 		.argument('<chemin>', 'Fichier .pla ou dossier de plannings')
 		.option('--out <fichier>', 'Image à produire (.svg ou .png)', { required: true })
 		.option('--debut <semaine>', 'Première semaine affichée', { validator: cli.NUMBER })

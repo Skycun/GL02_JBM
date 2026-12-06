@@ -17,7 +17,7 @@ function executer(action, logger) {
 
 function enregistrerCommandesConsultation(cli) {
 	cli
-		.command('consulter', 'SPEC2 : planning d\'un domicile pour une semaine et contraintes de ses intervenants')
+		.command('consulter', 'Afficher le planning d\'un domicile et les disponibilités de ses intervenants')
 		.argument('<chemin>', 'Fichier .pla ou dossier de plannings')
 		.option('--domicile <nom>', 'Nom du domicile (obligatoire si le dossier en contient plusieurs)')
 		.option('--semaine <numero>', 'Numéro de semaine (obligatoire si le planning couvre plusieurs semaines)', { validator: cli.NUMBER })
@@ -38,7 +38,7 @@ function enregistrerCommandesConsultation(cli) {
 		});
 
 	cli
-		.command('conflits', 'SPEC3 : détecter les conflits entre plannings')
+		.command('conflits', 'Détecter les conflits et incohérences entre plannings')
 		.argument('<chemin>', 'Dossier (ou fichier) de plannings .pla')
 		.option('--semaine <numero>', 'Limiter à une semaine', { validator: cli.NUMBER })
 		.option('--tolerant', 'Analyser même si un fichier a du texte en trop en fin de ligne', { validator: cli.BOOLEAN, default: false })
