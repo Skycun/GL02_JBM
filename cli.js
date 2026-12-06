@@ -3,10 +3,11 @@ const path = require('path');
 require('colors');
 
 const cli = require('@caporal/core').default;
+const pkg = require('./package.json');
 
 cli
 	.name('adom')
-	.version('0.1.0')
+	.version(pkg.version)
 	.description('Outil en ligne de commande de gestion des plannings ADOM')
 
 	// readme

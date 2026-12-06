@@ -1,6 +1,8 @@
+const path = require('path');
 const { fabriquerPlanning } = require('./helpers/fabriquerPlanning');
 const { Planning, createCreneau } = require('../src/model/Planning');
 const { detecterConflits, formaterConflits } = require('../src/services/conflits');
+const { chargerPlanningsMultiples } = require('../src/services/commandes');
 
 describe('SPEC3 - Conflits', function () {
 	it('fabriquerPlanning place un créneau dans la grille', function () {
@@ -167,6 +169,30 @@ describe('SPEC3 - Conflits', function () {
 		expect(res.conflits[0].trancheFin).toBe(19);
 		expect(res.conflits[0].personnes).toEqual(['M. Alberti', 'A. Marie', 'K. Virre']);
 		expect(res.conflits[0].message).toContain('Ménage (A. Marie) et AuxDeVie (K. Virre)');
+	});
+
+	it('détecte deux intervenants différents au même domicile dans deux fichiers Int (CHEVAUCHEMENT_DOMICILE)', function () {
+		const gross = fabriquerPlanning('Int', 'C. Gross', 20, [
+			[0, 16, 'M. Alberti', 'C. Gross', 'Infirmière']
+		]);
+		const durand = fabriquerPlanning('Int', 'P. Durand', 20, [
+			[0, 16, 'M Alberti', 'P. Durand', 'Kinésithérapeute']
+		]);
+		gross.fichierSource = 'S20_Int_Gross.pla';
+		durand.fichierSource = 'S20_Int_Durand.pla';
+
+		const res = detecterConflits([gross, durand], {});
+		expect(res.conflits.length).toBe(1);
+		expect(res.conflits[0].type).toBe('CHEVAUCHEMENT_DOMICILE');
+		expect(res.conflits[0].personnes).toEqual(['M. Alberti', 'C. Gross', 'P. Durand']);
+		expect(res.conflits[0].message).toContain('C. Gross et P. Durand');
+	});
+
+	it('charge plusieurs fichiers ou dossiers sans doublon avec chargerPlanningsMultiples', function () {
+		const dom = path.join(__dirname, '..', 'data', 'planningDom', 'S20_Dom_Alberti.pla');
+		const interv = path.join(__dirname, '..', 'data', 'planningInterv', 'S20_Int_Gross.pla');
+		const plannings = chargerPlanningsMultiples([dom, interv, dom], { tolerant: true });
+		expect(plannings.length).toBe(2);
 	});
 
 	it('ne signale pas de chevauchement pour la même prestation', function () {

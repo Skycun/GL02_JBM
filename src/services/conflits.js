@@ -113,21 +113,34 @@ function normaliserRaw(raw) {
 	return normalizeName(raw).replace(/\s*\(\s*/g, '(').replace(/\s*\)/g, ')');
 }
 
-// CHEVAUCHEMENT_DOMICILE : des fichiers Dom du même domicile prévoient des prestations différentes
+// CHEVAUCHEMENT_DOMICILE : deux prestations différentes ou deux intervenants distincts
+// prévus en même temps chez le même domicile (entre fichiers Dom ou entre fichiers Int/Dom)
 function chercherChevauchements(cases, moment) {
-	const parDomicile = new Map();
+	const parDomicileDom = new Map();
+	const parDomicileTous = new Map();
+
 	for (let i = 0; i < cases.length; i++) {
-		if (cases[i].planning.typeVue === 'Dom') {
-			const cle = normalizeName(cases[i].planning.nom);
-			if (!parDomicile.has(cle)) {
-				parDomicile.set(cle, []);
+		const c = cases[i];
+		if (c.planning.typeVue === 'Dom') {
+			const cle = normalizeName(c.planning.nom);
+			if (!parDomicileDom.has(cle)) {
+				parDomicileDom.set(cle, []);
 			}
-			parDomicile.get(cle).push(cases[i]);
+			parDomicileDom.get(cle).push(c);
+		}
+		if (c.cleDomicile) {
+			if (!parDomicileTous.has(c.cleDomicile)) {
+				parDomicileTous.set(c.cleDomicile, []);
+			}
+			parDomicileTous.get(c.cleDomicile).push(c);
 		}
 	}
 
 	const conflits = [];
-	parDomicile.forEach(function (groupe) {
+	const domicilesSignales = new Set();
+
+	// 1. Chevauchement entre deux fichiers Dom du même domicile (prestations différentes)
+	parDomicileDom.forEach(function (groupe, cleDom) {
 		const prestations = new Map(); // texte normalisé -> texte affiché
 		const intervenants = new Map(); // nom normalisé -> nom affiché
 		for (let i = 0; i < groupe.length; i++) {
@@ -141,6 +154,7 @@ function chercherChevauchements(cases, moment) {
 		}
 
 		if (prestations.size > 1) {
+			domicilesSignales.add(cleDom);
 			const nom = groupe[0].planning.nom;
 			const plannings = groupe.map(function (c) {
 				return c.planning;
@@ -155,6 +169,36 @@ function chercherChevauchements(cases, moment) {
 			));
 		}
 	});
+
+	// 2. Chevauchement entre intervenants distincts chez le même domicile (ex : deux fichiers Int)
+	parDomicileTous.forEach(function (groupe, cleDom) {
+		if (domicilesSignales.has(cleDom)) {
+			return;
+		}
+		const intervenants = new Map(); // nom normalisé -> nom affiché
+		const planningsImpliques = [];
+		for (let i = 0; i < groupe.length; i++) {
+			if (groupe[i].cleIntervenant) {
+				if (!intervenants.has(groupe[i].cleIntervenant)) {
+					intervenants.set(groupe[i].cleIntervenant, groupe[i].intervenant);
+				}
+				planningsImpliques.push(groupe[i].planning);
+			}
+		}
+
+		if (intervenants.size > 1) {
+			const nom = groupe[0].domicile;
+			conflits.push(creerConflit(
+				'CHEVAUCHEMENT_DOMICILE',
+				moment,
+				[nom].concat(Array.from(intervenants.values())),
+				planningsImpliques,
+				'plusieurs intervenants prévus en même temps chez ' + nom + ' : ' +
+					Array.from(intervenants.values()).join(' et ')
+			));
+		}
+	});
+
 	return conflits;
 }
 

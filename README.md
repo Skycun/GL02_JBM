@@ -66,6 +66,7 @@ Cherche les doubles affectations d'un intervenant, les chevauchements au domicil
 ```bash
 node cli.js conflits data/ --tolerant
 node cli.js conflits data/ --semaine 20 --tolerant
+node cli.js conflits data/planningDom/S20_Dom_Alberti.pla data/planningInterv/S20_Int_Gross.pla --tolerant
 node cli.js conflits spec/fixtures/recette
 ```
 
@@ -128,3 +129,26 @@ docs/                Cahier des charges de référence (livrable.pdf)
 | SPEC9 | `cli.js` et fichiers `commandes.js` / `icalCommands.js` |
 
 Des fichiers `.pla` supplémentaires pour la recette (cas avec conflits et cas d'erreur ligne 18) sont disponibles dans `spec/fixtures/recette/` et `spec/fixtures/recette-erreurs/`.
+
+---
+
+## Historique des versions
+
+### v1.0 RC2 (`1.0.0-rc.2` — Release Candidate 2)
+Corrections des derniers cas limites du cahier des charges :
+- **`conflits`** accepte désormais plusieurs dossiers ou fichiers `.pla` en arguments (sans doublon).
+- **Chevauchement au domicile** détecté aussi entre deux fichiers intervenants (`Int`) planifiés chez le même bénéficiaire au même créneau.
+- **Noms de fichiers `.pla` avec accents** acceptés par le parseur (ex. `S20_Dom_Béranger.pla`), conformément à la grammaire ABNF.
+
+### v1.0 RC1 (`1.0.0-rc.1` — Release Candidate 1)
+Première version complète prête pour la recette :
+- **Lecture, validation et écriture `.pla`** : vérification stricte avec numéro de ligne exact, mode `--tolerant` pour les résidus de fin de ligne, et enregistrement PlanInfo 50 lignes (`verifier`).
+- **Consultation domicile & disponibilités** : affichage des interventions regroupées, des plages occupées ailleurs et des créneaux libres avec filtres `--jour` et `--intervenant` (`consulter`).
+- **Détection des conflits** : repérage des doubles affectations intervenant, chevauchements au domicile et incohérences croisées Domicile/Intervenant (`conflits`).
+- **Export & import iCalendar (`.ics`)** : génération et lecture conformes RFC 5545 / RFC 6868 via `ical.js`, arrondi englobant 30 min avec avertissement, vérification de conflits (`--conflits`) et sauvegarde `.pla` (`--out`) (`exporter-ics`, `importer-ics`).
+- **Graphiques du rapport d'activité** : génération Vega-Lite en `.svg` et `.png` du nombre d'intervenants par jour et du nombre d'interventions par semaine (`graphe-domicile`, `graphe-semaines`).
+- **Sécurité & tests** : fonctionnement 100 % local, protection contre l'écrasement (`--force`) et suite de 103 tests Jasmine.
+
+### v0.1.0
+- Mise en place du socle commun (`Planning`, utilitaires fichiers/graphiques, squelette CLI et jeu de données `data/`).
+

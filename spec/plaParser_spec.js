@@ -24,6 +24,7 @@ describe('SPEC1 - nom des fichiers .pla', function () {
 	it('lit une semaine seule ou une plage de semaines', function () {
 		expect(lireNomFichier('S20_Dom_Alberti.pla')).toEqual({ typeVue: 'Dom', semaineDebut: 20, semaineFin: 20, identifiant: 'Alberti' });
 		expect(lireNomFichier('data/planningInterv/S1_19_Int_Gros.pla')).toEqual({ typeVue: 'Int', semaineDebut: 1, semaineFin: 19, identifiant: 'Gros' });
+		expect(lireNomFichier('S20_Dom_Béranger.pla')).toEqual({ typeVue: 'Dom', semaineDebut: 20, semaineFin: 20, identifiant: 'Béranger' });
 	});
 
 	it('refuse les noms non conformes', function () {

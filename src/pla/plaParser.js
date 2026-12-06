@@ -8,7 +8,7 @@ const { listPlaFiles } = require('../utils/fileUtils');
 const NB_LIGNES = 2 + NB_CRENEAUX;
 const LIGNE_JOURS = JOURS.join(';');
 
-const REGEX_NOM = /^S(\d{1,2})(?:_(\d{1,2}))?_(Dom|Int)_([A-Za-z0-9-]+)\.pla$/;
+const REGEX_NOM = /^S(\d{1,2})(?:_(\d{1,2}))?_(Dom|Int)_([\p{L}0-9-]+)\.pla$/u;
 const REGEX_ENTETE = /^### ([^;]+?) -- ([^;]+)$/;
 // ex: 55 bis, rue Pinel, 99117 Tiloint
 const REGEX_ADRESSE = /^\d+(?: (?:bis|ter))?, [^;]+, \d{5} [^,;\d]+$/;
@@ -107,7 +107,7 @@ function analyserTexte(texte, cheminFichier, options) {
 	}
 	const typeVue = infosNom.typeVue;
 
-	const lignes = texte.replace(/^﻿/, '').split(/\r?\n/);
+	const lignes = texte.replace(/^\uFEFF/, '').split(/\r?\n/);
 	// une ou plusieurs lignes vides à la fin ne sont pas des erreurs
 	while (lignes.length > 0 && lignes[lignes.length - 1].trim() === '') {
 		lignes.pop();

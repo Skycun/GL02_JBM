@@ -1,6 +1,6 @@
 {
   "name": "gl02-adom-jbm",
-  "version": "0.1.0",
+  "version": "1.0.0-rc.2",
   "description": "Outil CLI de gestion, vérification, conversion iCalendar et visualisation des plannings ADOM (GL02 - Team JBM)",
   "main": "cli.js",
   "scripts": {
